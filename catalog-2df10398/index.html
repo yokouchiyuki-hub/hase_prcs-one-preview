@@ -38,6 +38,27 @@
   .toc a{display:block;padding:.45em 1em;border:1px solid var(--line);font-size:.78rem;letter-spacing:.1em;text-decoration:none;color:var(--body);transition:border-color .3s,color .3s;}
   .toc a:hover{border-color:var(--gold);color:var(--ivory);}
 
+  /* 目次がスクロールで見えなくなったら、右上のメニューボタンにまとめる */
+  .menu-btn{position:fixed;top:14px;right:14px;z-index:60;width:48px;height:48px;border-radius:50%;
+    border:1px solid rgba(248,247,243,.35);background:rgba(13,13,15,.82);cursor:pointer;padding:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .3s,transform .3s,visibility .3s;}
+  .menu-btn.show{opacity:1;visibility:visible;transform:none;}
+  .menu-btn span{display:block;width:20px;height:1px;background:var(--ivory);transition:transform .3s,opacity .3s;}
+  .menu-btn[aria-expanded="true"] span:nth-child(1){transform:translateY(6px) rotate(45deg);}
+  .menu-btn[aria-expanded="true"] span:nth-child(2){opacity:0;}
+  .menu-btn[aria-expanded="true"] span:nth-child(3){transform:translateY(-6px) rotate(-45deg);}
+  .menu-panel{position:fixed;top:72px;right:14px;z-index:59;width:min(320px,calc(100vw - 28px));max-height:calc(100vh - 96px);overflow:auto;
+    background:rgba(16,16,20,.97);border:1px solid var(--line);padding:14px 0;
+    opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .25s,transform .25s,visibility .25s;}
+  .menu-panel.open{opacity:1;visibility:visible;transform:none;}
+  .menu-panel p{margin:0 20px 8px;font-family:var(--serif);font-size:.72rem;letter-spacing:.32em;color:var(--gold);}
+  .menu-panel ol{list-style:none;margin:0;padding:0;}
+  .menu-panel a{display:flex;gap:.9em;align-items:baseline;padding:.7em 20px;font-size:.82rem;letter-spacing:.08em;text-decoration:none;color:var(--body);transition:background .2s,color .2s;}
+  .menu-panel a:hover{background:rgba(248,247,243,.06);color:var(--ivory);}
+  .menu-panel a .no{font-family:var(--serif);color:var(--gold);font-size:.8rem;min-width:1.6em;}
+  .menu-panel a[aria-current="true"]{color:var(--ivory);background:rgba(184,154,106,.12);}
+
   /* 見開き */
   main{padding:40px 0 20px;}
   .spread{margin:0 0 56px;scroll-margin-top:16px;}
@@ -101,6 +122,12 @@
   </div>
 </header>
 
+<button type="button" class="menu-btn" id="menuBtn" aria-label="目次を開く" aria-expanded="false" aria-controls="menuPanel"><span></span><span></span><span></span></button>
+<nav class="menu-panel" id="menuPanel" aria-label="目次" aria-hidden="true">
+  <p>CONTENTS</p>
+  <ol id="menuList"></ol>
+</nav>
+
 <main class="wrap" id="catalog"></main>
 
 <section class="cta">
@@ -151,6 +178,44 @@
   });
   main.innerHTML = html;
   toc.innerHTML = tocHtml;
+
+  // 目次がスクロールで見えなくなったら、右上のメニューボタンに目次をまとめる
+  var menuBtn = document.getElementById('menuBtn'), menuPanel = document.getElementById('menuPanel'), menuList = document.getElementById('menuList');
+  menuList.innerHTML = SPREADS.map(function(t, i){
+    return '<li><a href="#s' + (i+1) + '"><span class="no">' + String(i+1).padStart(2,'0') + '</span><span>' + t + '</span></a></li>';
+  }).join('');
+  var menuLinks = menuList.querySelectorAll('a');
+  function setMenu(open){
+    menuPanel.classList.toggle('open', open);
+    menuPanel.setAttribute('aria-hidden', open ? 'false' : 'true');
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menuBtn.setAttribute('aria-label', open ? '目次を閉じる' : '目次を開く');
+  }
+  menuBtn.addEventListener('click', function(){ setMenu(!menuPanel.classList.contains('open')); });
+  menuList.addEventListener('click', function(e){ if(e.target.closest('a')) setMenu(false); });
+  document.addEventListener('click', function(e){
+    if(menuPanel.classList.contains('open') && !menuPanel.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false);
+  });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && menuPanel.classList.contains('open')){ setMenu(false); menuBtn.focus(); } });
+  if('IntersectionObserver' in window){
+    // 上部の目次が画面外に出たらボタンを出し、戻ったら隠す
+    new IntersectionObserver(function(es){
+      var gone = !es[0].isIntersecting;
+      menuBtn.classList.toggle('show', gone);
+      if(!gone) setMenu(false);
+    }).observe(toc);
+    // 今見ている見開きをメニュー内で示す（画面の中ほどにある見開き）
+    var cur = new IntersectionObserver(function(es){
+      es.forEach(function(en){
+        if(!en.isIntersecting) return;
+        var href = '#' + en.target.id;
+        menuLinks.forEach(function(a){ a.setAttribute('aria-current', a.getAttribute('href') === href ? 'true' : 'false'); });
+      });
+    },{rootMargin:'-45% 0px -50% 0px'});
+    document.querySelectorAll('.spread').forEach(function(sec){ cur.observe(sec); });
+  } else {
+    menuBtn.classList.add('show');
+  }
 
   // 拡大表示（スマホは指で拡大、PCはクリックで2倍に切替）
   var lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg'), lbScroll = document.getElementById('lbScroll');
