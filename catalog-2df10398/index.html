@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 資料請求した方だけに URL を案内する閲覧専用ページ。検索エンジンに載せない・保存させない -->
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
+<meta name="referrer" content="same-origin">
+<title>長谷 仕様カタログ｜鎌倉・長谷 HASE</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../img/favicon-32.png">
+<link rel="icon" type="image/png" href="../img/favicon.png">
+<style>
+  :root{
+    --bg:#0d0d0f; --panel:#16161b; --ivory:#f8f7f3; --body:#cfc8bf; --mute:#8f877d;
+    --gold:#b89a6a; --line:rgba(248,247,243,.14);
+    --mincho:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif JP",serif;
+    --serif:"Cormorant Garamond","Times New Roman",serif;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--bg);color:var(--body);font-family:var(--mincho);letter-spacing:.06em;line-height:1.9;
+    /* 閲覧専用：文字選択・長押しメニュー（iOSの画像保存）を出さない */
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  a{color:inherit;}
+  img{-webkit-user-drag:none;user-drag:none;}
+
+  .wrap{width:min(1200px,94vw);margin:0 auto;}
+  .nw{white-space:nowrap;}
+  header{padding:48px 0 28px;text-align:center;border-bottom:1px solid var(--line);}
+  .brand img{width:64px;height:auto;display:block;margin:0 auto 18px;}
+  .eyebrow{font-family:var(--serif);font-size:.78rem;letter-spacing:.42em;color:var(--gold);margin:0 0 .6em;}
+  h1{font-weight:400;font-size:clamp(1.4rem,3.2vw,2rem);letter-spacing:.2em;color:var(--ivory);margin:0;}
+  .lead{margin:1.2em 0 0;font-size:.9rem;color:var(--body);}
+  .note{margin:.6em 0 0;font-size:.78rem;color:var(--mute);}
+
+  /* 目次 */
+  .toc{display:flex;flex-wrap:wrap;justify-content:center;gap:.5em;margin:28px auto 0;padding:0;list-style:none;max-width:980px;}
+  .toc a{display:block;padding:.45em 1em;border:1px solid var(--line);font-size:.78rem;letter-spacing:.1em;text-decoration:none;color:var(--body);transition:border-color .3s,color .3s;}
+  .toc a:hover{border-color:var(--gold);color:var(--ivory);}
+
+  /* 見開き */
+  main{padding:40px 0 20px;}
+  .spread{margin:0 0 56px;scroll-margin-top:16px;}
+  .spread-head{display:flex;align-items:baseline;gap:1em;margin:0 0 12px;}
+  .spread-no{font-family:var(--serif);color:var(--gold);font-size:.9rem;letter-spacing:.2em;}
+  .spread-title{color:var(--ivory);font-size:.92rem;letter-spacing:.14em;}
+  .sheet{position:relative;display:block;width:100%;background:var(--panel);cursor:zoom-in;}
+  .sheet img{display:block;width:100%;height:auto;pointer-events:none;}
+  /* 画像の上に透明な面を重ね、右クリック・長押しで画像を直接つかませない */
+  .sheet::after{content:"";position:absolute;inset:0;}
+  .pc-view{aspect-ratio:3200/2277;}
+  .sp-view{display:none;}
+  .sp-view .sheet{aspect-ratio:1600/2277;margin:0 0 10px;}
+
+  @media(max-width:767px){
+    header{padding:36px 0 22px;}
+    .pc-view{display:none;}
+    .sp-view{display:block;}
+    .spread{margin:0 0 40px;}
+    .toc{gap:.4em;}
+    .toc a{font-size:.72rem;padding:.4em .8em;}
+  }
+
+  /* 末尾の案内 */
+  .cta{text-align:center;padding:56px 0 64px;border-top:1px solid var(--line);}
+  .cta h2{font-weight:400;color:var(--ivory);font-size:clamp(1.15rem,2.6vw,1.5rem);letter-spacing:.18em;margin:0 0 .8em;}
+  .cta p{margin:0 0 1.8em;font-size:.86rem;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:1em;min-width:min(300px,100%);padding:1.1em 2em;
+    background:var(--ivory);color:#1a1714;text-decoration:none;font-size:.9rem;letter-spacing:.2em;border:1px solid var(--ivory);transition:opacity .3s;}
+  .btn:hover{opacity:.85;}
+  .tel{margin:2em 0 0;font-size:.82rem;color:var(--body);}
+  .tel a{font-family:var(--serif);font-size:1.4rem;letter-spacing:.12em;color:var(--ivory);text-decoration:none;display:inline-block;margin:.2em 0;}
+  footer{text-align:center;padding:36px 0 48px;border-top:1px solid var(--line);}
+  footer .company img{width:160px;height:auto;opacity:.7;}
+  footer small{display:block;margin-top:16px;font-size:.7rem;color:var(--mute);letter-spacing:.08em;}
+
+  /* 拡大表示 */
+  .lb{position:fixed;inset:0;z-index:100;background:rgba(8,8,10,.96);display:none;}
+  .lb.open{display:block;}
+  .lb-scroll{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;}
+  .lb-scroll img{margin:auto;max-width:100%;max-height:100%;display:block;cursor:zoom-in;}
+  .lb.zoom .lb-scroll img{max-width:none;max-height:none;width:220%;cursor:zoom-out;}
+  .lb-close{position:fixed;top:14px;right:14px;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid rgba(248,247,243,.4);
+    background:rgba(13,13,15,.7);color:var(--ivory);font-size:20px;line-height:1;cursor:pointer;}
+  .lb-hint{position:fixed;left:0;right:0;bottom:14px;text-align:center;font-size:.72rem;color:var(--mute);pointer-events:none;}
+
+  /* 印刷させない */
+  @media print{ body *{display:none !important;} body::after{content:"このページは印刷できません。";display:block;padding:2em;color:#000;} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../web2/hase_logo.png" width="838" height="1080" alt="HASE"></a>
+    <p class="eyebrow">SPECIFICATIONS CATALOG</p>
+    <h1>長谷 仕様カタログ</h1>
+    <p class="lead"><span class="nw">鎌倉・長谷 HASE の</span><span class="nw">素材と設備をまとめた</span><span class="nw">仕様カタログです。</span></p>
+    <p class="note"><span class="nw">閲覧専用ページです。</span><span class="nw">画像をタップ（クリック）すると</span><span class="nw">拡大できます。</span></p>
+    <ul class="toc" id="toc"></ul>
+  </div>
+</header>
+
+<main class="wrap" id="catalog"></main>
+
+<section class="cta">
+  <div class="wrap">
+    <h2>この物件を、現地でご覧ください</h2>
+    <p>個別内覧は完全予約制です。ご希望の日時をお知らせください。</p>
+    <a class="btn" href="../?form=viewing"><span>この物件の内覧を予約する</span><span>→</span></a>
+    <div class="tel">お問い合わせ<br><a href="tel:0120054410">0120-054-410</a><br>受付時間 10:00〜20:00（定休日なし）</div>
+  </div>
+</section>
+
+<footer>
+  <a class="company" href="https://www.prcs-one.com/" target="_blank" rel="noopener"><img src="../company/prcs_logo_white.png" width="345" height="96" alt="いい家みつかるプレシャスワン"></a>
+  <small>本カタログの内容の無断転載・複製を禁じます。</small>
+</footer>
+
+<div class="lb" id="lb" aria-hidden="true" role="dialog" aria-label="拡大表示">
+  <button type="button" class="lb-close" id="lbClose" aria-label="閉じる">×</button>
+  <div class="lb-scroll" id="lbScroll"><img id="lbImg" alt=""></div>
+  <p class="lb-hint" id="lbHint"></p>
+</div>
+
+<script>
+(function(){
+  // 見開き8枚（PCは見開きのまま、スマホは左右1ページずつ）
+  var SPREADS = [
+    '表紙', 'SPEC ROADMAP・目次', 'ENTRANCE・GARAGE', 'MATERIAL・BATH ROOM',
+    'KITCHEN・LIVING DINING ROOM', 'JAPANESE ROOM・ROOF BALCONY',
+    'EXTERIOR GREEN・EXTERIOR MATERIAL', 'ECO ONE・全館空調'
+  ];
+  var main = document.getElementById('catalog');
+  var toc = document.getElementById('toc');
+  var html = '', tocHtml = '';
+  SPREADS.forEach(function(title, i){
+    var n = i + 1, eager = n === 1 ? 'eager' : 'lazy';
+    tocHtml += '<li><a href="#s' + n + '">' + title + '</a></li>';
+    html += '<section class="spread" id="s' + n + '">'
+      + '<div class="spread-head"><span class="spread-no">' + String(n).padStart(2,'0') + '</span><span class="spread-title">' + title + '</span></div>'
+      + '<div class="sheet pc-view" data-full="img/s' + n + '_3200.webp" role="button" tabindex="0" aria-label="' + title + 'を拡大">'
+      +   '<img src="img/s' + n + '_1600.webp" srcset="img/s' + n + '_1600.webp 1600w, img/s' + n + '_3200.webp 3200w" sizes="min(1200px, 94vw)" width="1600" height="1139" loading="' + eager + '" decoding="async" alt="' + title + '" draggable="false">'
+      + '</div>'
+      + '<div class="sp-view">'
+      + ['a','b'].map(function(side){
+          return '<div class="sheet" data-full="img/p' + n + side + '_1600.webp" role="button" tabindex="0" aria-label="' + title + 'を拡大">'
+            + '<img src="img/p' + n + side + '_800.webp" srcset="img/p' + n + side + '_800.webp 800w, img/p' + n + side + '_1600.webp 1600w" sizes="94vw" width="800" height="1139" loading="' + eager + '" decoding="async" alt="' + title + '" draggable="false"></div>';
+        }).join('')
+      + '</div></section>';
+  });
+  main.innerHTML = html;
+  toc.innerHTML = tocHtml;
+
+  // 拡大表示（スマホは指で拡大、PCはクリックで2倍に切替）
+  var lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg'), lbScroll = document.getElementById('lbScroll');
+  var hint = document.getElementById('lbHint');
+  var touch = matchMedia('(hover:none)').matches;
+  function open(src){
+    lbImg.src = src; lb.classList.remove('zoom'); lb.classList.add('open'); lb.setAttribute('aria-hidden','false');
+    hint.textContent = touch ? '指で広げると拡大できます' : 'クリックで拡大・縮小／Escで閉じる';
+    document.body.style.overflow = 'hidden';
+  }
+  function close(){ lb.classList.remove('open','zoom'); lb.setAttribute('aria-hidden','true'); lbImg.removeAttribute('src'); document.body.style.overflow = ''; }
+  main.addEventListener('click', function(e){ var s = e.target.closest('.sheet'); if(s) open(s.getAttribute('data-full')); });
+  main.addEventListener('keydown', function(e){ var s = e.target.closest('.sheet'); if(s && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); open(s.getAttribute('data-full')); } });
+  lbImg.addEventListener('click', function(e){
+    if(touch) return;
+    var r = lbImg.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+    lb.classList.toggle('zoom');
+    if(lb.classList.contains('zoom')){
+      lbScroll.scrollLeft = fx * lbImg.offsetWidth - lbScroll.clientWidth / 2;
+      lbScroll.scrollTop = fy * lbImg.offsetHeight - lbScroll.clientHeight / 2;
+    }
+  });
+  document.getElementById('lbClose').addEventListener('click', close);
+  lbScroll.addEventListener('click', function(e){ if(e.target === lbScroll) close(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && lb.classList.contains('open')) close(); });
+
+  // 閲覧専用：右クリック・画像のドラッグ・保存／印刷のショートカットを止める
+  // ※画面の撮影までは防げない。PDF本体はこのページに置いていない
+  document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  document.addEventListener('dragstart', function(e){ if(e.target.tagName === 'IMG') e.preventDefault(); });
+  document.addEventListener('keydown', function(e){
+    var k = (e.key || '').toLowerCase();
+    if((e.ctrlKey || e.metaKey) && (k === 's' || k === 'p')) e.preventDefault();
+  });
+})();
+</script>
+</body>
+</html>
