@@ -100,7 +100,9 @@
   .lb.open{display:block;}
   .lb-scroll{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;}
   .lb-scroll img{margin:auto;max-width:100%;max-height:100%;display:block;cursor:zoom-in;}
-  .lb.zoom .lb-scroll img{max-width:none;max-height:none;width:220%;cursor:zoom-out;}
+  /* 拡大中は手のひら（grab）。押している間は握った手（grabbing）になり、ドラッグで移動できる */
+  .lb.zoom .lb-scroll img{max-width:none;max-height:none;width:220%;cursor:grab;}
+  .lb.zoom.dragging .lb-scroll,.lb.zoom.dragging .lb-scroll img{cursor:grabbing;}
   .lb-close{position:fixed;top:14px;right:14px;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid rgba(248,247,243,.4);
     background:rgba(13,13,15,.7);color:var(--ivory);font-size:20px;line-height:1;cursor:pointer;}
   .lb-hint{position:fixed;left:0;right:0;bottom:14px;text-align:center;font-size:.72rem;color:var(--mute);pointer-events:none;}
@@ -221,25 +223,58 @@
   var lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg'), lbScroll = document.getElementById('lbScroll');
   var hint = document.getElementById('lbHint');
   var touch = matchMedia('(hover:none)').matches;
+  function setHint(){
+    hint.textContent = touch ? '指で広げると拡大できます'
+      : lb.classList.contains('zoom') ? 'ドラッグで移動／クリックで縮小／Escで閉じる' : 'クリックで拡大／Escで閉じる';
+  }
   function open(src){
-    lbImg.src = src; lb.classList.remove('zoom'); lb.classList.add('open'); lb.setAttribute('aria-hidden','false');
-    hint.textContent = touch ? '指で広げると拡大できます' : 'クリックで拡大・縮小／Escで閉じる';
+    lbImg.src = src; lb.classList.remove('zoom','dragging'); lb.classList.add('open'); lb.setAttribute('aria-hidden','false');
+    setHint();
     document.body.style.overflow = 'hidden';
   }
-  function close(){ lb.classList.remove('open','zoom'); lb.setAttribute('aria-hidden','true'); lbImg.removeAttribute('src'); document.body.style.overflow = ''; }
+  function close(){ lb.classList.remove('open','zoom','dragging'); lb.setAttribute('aria-hidden','true'); lbImg.removeAttribute('src'); document.body.style.overflow = ''; }
   main.addEventListener('click', function(e){ var s = e.target.closest('.sheet'); if(s) open(s.getAttribute('data-full')); });
   main.addEventListener('keydown', function(e){ var s = e.target.closest('.sheet'); if(s && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); open(s.getAttribute('data-full')); } });
+
+  // PC（マウス）：拡大中は左ボタンを押したままドラッグで移動。動かさずに離したときだけクリック扱い（縮小）
+  var drag = null, justDragged = false;
+  lbScroll.addEventListener('pointerdown', function(e){
+    if(e.pointerType !== 'mouse' || e.button !== 0 || !lb.classList.contains('zoom')) return;
+    drag = {x:e.clientX, y:e.clientY, sl:lbScroll.scrollLeft, st:lbScroll.scrollTop, moved:false, id:e.pointerId};
+    lb.classList.add('dragging');
+    e.preventDefault();
+  });
+  lbScroll.addEventListener('pointermove', function(e){
+    if(!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if(!drag.moved && Math.abs(dx) + Math.abs(dy) > 4){ drag.moved = true; try{ lbScroll.setPointerCapture(drag.id); }catch(_){} }
+    if(drag.moved){ lbScroll.scrollLeft = drag.sl - dx; lbScroll.scrollTop = drag.st - dy; }
+  });
+  function endDrag(e){
+    if(!drag || (e && e.pointerId !== drag.id)) return;
+    justDragged = drag.moved;   // 直後の click（縮小・閉じる）を無視する
+    try{ lbScroll.releasePointerCapture(drag.id); }catch(_){}
+    drag = null; lb.classList.remove('dragging');
+  }
+  lbScroll.addEventListener('pointerup', endDrag);
+  lbScroll.addEventListener('pointercancel', endDrag);
+
   lbImg.addEventListener('click', function(e){
     if(touch) return;
+    if(justDragged){ justDragged = false; return; }
     var r = lbImg.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
     lb.classList.toggle('zoom');
     if(lb.classList.contains('zoom')){
       lbScroll.scrollLeft = fx * lbImg.offsetWidth - lbScroll.clientWidth / 2;
       lbScroll.scrollTop = fy * lbImg.offsetHeight - lbScroll.clientHeight / 2;
     }
+    setHint();
   });
   document.getElementById('lbClose').addEventListener('click', close);
-  lbScroll.addEventListener('click', function(e){ if(e.target === lbScroll) close(); });
+  lbScroll.addEventListener('click', function(e){
+    if(justDragged){ justDragged = false; return; }
+    if(e.target === lbScroll) close();
+  });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && lb.classList.contains('open')) close(); });
 
   // 閲覧専用：右クリック・画像のドラッグ・保存／印刷のショートカットを止める
