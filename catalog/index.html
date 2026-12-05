@@ -25,6 +25,107 @@
 <meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
 <meta name="referrer" content="same-origin">
 <title>長谷 仕様カタログ｜鎌倉・長谷 HASE</title>
+<!-- 計測タグ（LP と同じ GTM・gtag・Clarity・Meta Pixel。遅延読み込み・ローカル確認時は読み込まない） -->
+<!-- 計測タグの遅延読み込み（Clarity・Meta Pixel）
+     最初の描画を優先するため、外部スクリプトの取得を「最初の操作（タップ・クリック・キー・ホイール）」まで遅らせる。
+     操作がない場合も load 後8秒で読み込む。fbq()/clarity() の呼び出しは先にキューへ溜まり、到着後に送信される。
+     ※ scroll はページ内リンク等でも発生するため、きっかけに使わない -->
+<script>
+/* ★ローカル検証（localhost / file:// / 社内IP など）では計測タグ（GTM・gtag・Clarity・Meta Pixel）を読み込まない。
+   制作中・確認中のアクセスが GA4・Clarity・Meta Pixel（広告の最適化データ）に混ざるのを防ぐ。本番のURLでは今までどおり全て発火する。 */
+window.__isLocal = (function(){
+  var h = location.hostname;
+  return /\.github\.io$/.test(h) || location.protocol === 'file:'
+      || h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === ''
+      || /\.(local|test)$/.test(h)
+      || /^192\.168\./.test(h) || /^10\./.test(h)
+      || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+})();
+if(window.__isLocal && window.console && console.info){
+  console.info('[LP] ローカル環境のため、計測タグ（GTM / gtag / Clarity / Meta Pixel）は読み込みません。公開後のURLでは動作します。');
+}
+(function(){
+  var q = [], done = false;
+  var evs = ['pointerdown','keydown','touchstart','wheel'];
+  var opts = {passive:true, capture:true};
+  window.__lazyTag = function(fn){ if(window.__isLocal) return; if(done){ fn(); } else { q.push(fn); } };
+  function run(){
+    if(done) return;
+    done = true;
+    evs.forEach(function(t){ removeEventListener(t, run, opts); });
+    q.forEach(function(fn){ try{ fn(); }catch(e){} });
+    q = [];
+  }
+  evs.forEach(function(t){ addEventListener(t, run, opts); });
+  if(document.readyState === 'complete') setTimeout(run, 8000);
+  else addEventListener('load', function(){ setTimeout(run, 8000); }, {once:true});
+})();
+// Googleのタグ（GTM・gtag.js）の外部スクリプト取得も、Clarity・Metaと同じく
+// 「最初の操作（タップ・クリック・キー・ホイール）」か「load後8秒」の早い方まで遅らせる。
+// dataLayer への記録（gtm.start・config）は即時に行い、スクリプト到着後に送信される。
+// ※ 操作せず8秒未満で離脱した訪問は記録されない（ユーザー了承済み 2026-09-25。完了ページのCV計測は即時のまま）
+(function(){
+  var q = [], done = false;
+  var evs = ['pointerdown','keydown','touchstart','wheel'];
+  var opts = {passive:true, capture:true};
+  window.__paintTag = function(fn){ if(window.__isLocal) return; if(done){ fn(); } else { q.push(fn); } };
+  function run(){
+    if(done) return;
+    done = true;
+    evs.forEach(function(t){ removeEventListener(t, run, opts); });
+    q.forEach(function(fn){ try{ fn(); }catch(e){} });
+    q = [];
+  }
+  evs.forEach(function(t){ addEventListener(t, run, opts); });
+  if(document.readyState === 'complete') setTimeout(run, 8000);
+  else addEventListener('load', function(){ setTimeout(run, 8000); }, {once:true});
+})();
+</script>
+<!-- Google Tag Manager（スクリプト取得は上の __paintTag で操作時かload後8秒に行う） -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;w.__paintTag(function(){f.parentNode.insertBefore(j,f);});
+})(window,document,'script','dataLayer','GTM-KCW7GWWK');</script>
+<!-- End Google Tag Manager -->
+<!-- Google tag (gtag.js)（スクリプト取得は __paintTag で操作時かload後8秒に行う） -->
+<script>
+  window.__paintTag(function(){
+    var t = document.createElement('script'); t.async = true;
+    t.src = 'https://www.googletagmanager.com/gtag/js?id=G-WRLEV9SBRY';
+    document.head.appendChild(t);
+  });
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-WRLEV9SBRY');
+</script>
+<!-- Microsoft Clarity -->
+<script type="text/javascript">
+  (function(c,l,a,r,i){
+    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+    window.__lazyTag(function(){
+      var t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+      var y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    });
+  })(window, document, "clarity", "script", "rnuqyx3116");
+</script>
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n){
+if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];
+window.__lazyTag(function(){
+  var t=b.createElement(e);t.async=!0;t.src=v;
+  var s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);
+});
+}(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '954407957033133');
+fbq('track', 'PageView');
+</script>
+<!-- End Meta Pixel Code -->
 <link rel="icon" type="image/png" sizes="32x32" href="../img/favicon-32.png">
 <link rel="icon" type="image/png" href="../img/favicon.png">
 <style>
@@ -166,7 +267,9 @@
   .vf-done{text-align:center;padding:12px 0;}
   .vf-done p{font-size:.88rem;line-height:2;margin:0 0 1em;}
   .vf-done .vf-submit{margin-top:20px;}
-  .menu-cta{display:block;margin:12px 20px 4px;padding:.8em 1em;text-align:center;background:var(--ivory);color:#1a1714;text-decoration:none;font-size:.8rem;letter-spacing:.14em;}
+  /* メニュー内のリンク共通の指定（.menu-panel a：薄い文字色・左寄せ）より優先させるため .menu-panel を付ける */
+  .menu-panel .menu-cta{display:flex;justify-content:center;align-items:center;margin:12px 20px 4px;padding:.9em 1em;text-align:center;background:var(--ivory);color:#1a1714;text-decoration:none;font-size:.82rem;letter-spacing:.14em;font-weight:600;}
+  .menu-panel .menu-cta:hover{background:#fff;color:#1a1714;}
   @media(max-width:767px){ .vf-row{grid-template-columns:1fr;} .vf-panel{margin:3vh auto;} }
 
   /* 印刷させない */
@@ -174,6 +277,15 @@
 </style>
 </head>
 <body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KCW7GWWK"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<!-- Meta Pixel Code (noscript) -->
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=954407957033133&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code (noscript) -->
 
 <header>
   <div class="wrap">
