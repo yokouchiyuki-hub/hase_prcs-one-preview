@@ -1,6 +1,24 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+<script>
+/* 確認用ページ専用：フォームは実際には送信しない */
+(function(){
+  var f = window.fetch;
+  window.fetch = function(u, o){
+    if(typeof u === 'string' && /send\.php$/.test(u)){
+      return Promise.resolve(new Response('{"ok":true,"message":""}', {headers:{'Content-Type':'application/json'}}));
+    }
+    return f.apply(this, arguments);
+  };
+  document.addEventListener('DOMContentLoaded', function(){
+    var b = document.createElement('div');
+    b.textContent = '確認用ページです（フォームは送信されません）';
+    b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#b5564e;color:#fff;font:12px/1.6 sans-serif;text-align:center;padding:2px 8px;pointer-events:none;letter-spacing:.08em;';
+    document.body.appendChild(b);
+  });
+})();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- 資料請求した方だけに URL を案内する閲覧専用ページ。検索エンジンに載せない・保存させない -->
@@ -107,6 +125,50 @@
     background:rgba(13,13,15,.7);color:var(--ivory);font-size:20px;line-height:1;cursor:pointer;}
   .lb-hint{position:fixed;left:0;right:0;bottom:14px;text-align:center;font-size:.72rem;color:var(--mute);pointer-events:none;}
 
+  /* ---------- 内覧予約フォーム（カタログページ内で完結。LPの send.php に送信） ---------- */
+  .vf{position:fixed;inset:0;z-index:120;display:none;background:rgba(8,8,10,.78);overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .vf.open{display:block;}
+  .vf-panel{position:relative;width:min(760px,92vw);margin:5vh auto;background:#fff;border-radius:12px;color:#4A4238;
+    padding:clamp(32px,5vw,52px) clamp(20px,5vw,56px);font-family:var(--mincho);letter-spacing:.04em;
+    -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;}
+  .vf-close{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(36,31,26,.25);background:#fff;color:#241F1A;font-size:18px;cursor:pointer;}
+  .vf-brand{font-family:var(--serif);letter-spacing:.4em;font-size:.72rem;text-align:center;color:#7A5C2B;margin:0 0 .6em;}
+  .vf h2{font-weight:400;text-align:center;color:#241F1A;font-size:clamp(1.25rem,3vw,1.55rem);letter-spacing:.16em;margin:0 0 .6em;}
+  .vf-lead{text-align:center;font-size:.86rem;line-height:1.9;margin:0 0 28px;}
+  .vf-sec{font-size:.9rem;color:#241F1A;margin:26px 0 12px;padding-top:22px;border-top:1px solid rgba(36,31,26,.12);}
+  .vf-row{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;}
+  .vf-field{margin:0 0 18px;}
+  .vf-field label{display:flex;align-items:center;gap:.6em;font-size:.86rem;color:#241F1A;margin:0 0 8px;}
+  .vf-req,.vf-opt{display:inline-block;font-size:.7rem;padding:1px 7px;border-radius:2px;letter-spacing:.08em;}
+  .vf-req{background:#7A5C2B;color:#fff;}
+  .vf-opt{border:1px solid rgba(36,31,26,.3);color:#6d6459;}
+  .vf input[type=text],.vf input[type=tel],.vf input[type=email],.vf input[type=date],.vf select,.vf textarea{
+    width:100%;font:inherit;font-size:15px;color:#241F1A;background:#F6F5F3;border:1px solid rgba(36,31,26,.18);border-radius:8px;
+    padding:13px 14px;min-height:52px;color-scheme:light;-webkit-appearance:none;appearance:none;}
+  .vf select{background-image:linear-gradient(45deg,transparent 50%,#7A5C2B 50%),linear-gradient(135deg,#7A5C2B 50%,transparent 50%);
+    background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px;}
+  .vf textarea{min-height:120px;resize:vertical;}
+  .vf input:focus,.vf select:focus,.vf textarea:focus{outline:none;border-color:#7A5C2B;background-color:#fff;}
+  .vf input[readonly]{color:#4A4238;}
+  .vf-note{background:#F6F5F3;border:1px solid rgba(36,31,26,.12);border-radius:8px;padding:14px 18px;font-size:.8rem;line-height:1.9;margin:0 0 18px;}
+  .vf-note a{color:#7A5C2B;}
+  .vf-field.invalid input,.vf-field.invalid select,.vf-field.invalid textarea{border-color:#b5564e;background:#fbf1ef;}
+  .vf-err{font-size:.78rem;color:#a2453d;margin:.4em 0 0;}
+  .vf-agree{text-align:center;margin:8px 0 0;font-size:.86rem;}
+  .vf-agree label{display:inline-flex;align-items:center;gap:.6em;cursor:pointer;}
+  .vf-agree input{width:18px;height:18px;accent-color:#241F1A;}
+  .vf-agree a{color:#7A5C2B;}
+  .vf-error{margin:18px 0 0;padding:12px 16px;border:1px solid #b5564e;background:#fbf1ef;color:#a2453d;border-radius:8px;font-size:.86rem;}
+  .vf-submit{display:flex;align-items:center;justify-content:center;gap:1em;width:min(360px,100%);margin:26px auto 0;padding:1.1em 1.5em;
+    background:#241F1A;color:#fff;border:none;border-radius:6px;font:inherit;font-size:.95rem;letter-spacing:.16em;cursor:pointer;}
+  .vf-submit[disabled]{opacity:.6;cursor:wait;}
+  .vf-hp{position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;}
+  .vf-done{text-align:center;padding:12px 0;}
+  .vf-done p{font-size:.88rem;line-height:2;margin:0 0 1em;}
+  .vf-done .vf-submit{margin-top:20px;}
+  .menu-cta{display:block;margin:12px 20px 4px;padding:.8em 1em;text-align:center;background:var(--ivory);color:#1a1714;text-decoration:none;font-size:.8rem;letter-spacing:.14em;}
+  @media(max-width:767px){ .vf-row{grid-template-columns:1fr;} .vf-panel{margin:3vh auto;} }
+
   /* 印刷させない */
   @media print{ body *{display:none !important;} body::after{content:"このページは印刷できません。";display:block;padding:2em;color:#000;} }
 </style>
@@ -128,6 +190,7 @@
 <nav class="menu-panel" id="menuPanel" aria-label="目次" aria-hidden="true">
   <p>CONTENTS</p>
   <ol id="menuList"></ol>
+  <a class="menu-cta" href="../?form=viewing" data-open-viewing>この物件の内覧を予約する</a>
 </nav>
 
 <main class="wrap" id="catalog"></main>
@@ -136,7 +199,7 @@
   <div class="wrap">
     <h2>この物件を、現地でご覧ください</h2>
     <p>個別内覧は完全予約制です。ご希望の日時をお知らせください。</p>
-    <a class="btn" href="../?form=viewing"><span>この物件の内覧を予約する</span><span>→</span></a>
+    <a class="btn" href="../?form=viewing" data-open-viewing><span>この物件の内覧を予約する</span><span>→</span></a>
     <div class="tel">お問い合わせ<br><a href="tel:0120054410">0120-054-410</a><br>受付時間 10:00〜20:00（定休日なし）</div>
   </div>
 </section>
@@ -150,6 +213,61 @@
   <button type="button" class="lb-close" id="lbClose" aria-label="閉じる">×</button>
   <div class="lb-scroll" id="lbScroll"><img id="lbImg" alt=""></div>
   <p class="lb-hint" id="lbHint"></p>
+</div>
+
+<!-- 内覧予約フォーム（カタログページ内で完結。送信先は LP の send.php。項目名は LP のフォームと同じ） -->
+<div class="vf" id="vf" aria-hidden="true">
+  <div class="vf-panel" role="dialog" aria-modal="true" aria-labelledby="vfTitle">
+    <button type="button" class="vf-close" id="vfClose" aria-label="閉じる">×</button>
+    <div id="vfFormView">
+      <p class="vf-brand">HASE</p>
+      <h2 id="vfTitle">この物件の内覧予約</h2>
+      <p class="vf-lead">ご希望の日時をお知らせください。<br>担当者よりご連絡します。</p>
+      <form id="vfForm" novalidate>
+        <div class="vf-hp" aria-hidden="true"><label>空欄のまま<input type="text" name="hp_leave_blank" tabindex="-1" autocomplete="off"></label></div>
+        <input type="hidden" name="request_type" value="viewing">
+        <input type="hidden" name="property_id" value="hase">
+        <input type="hidden" name="property_name" value="鎌倉・長谷 HASE">
+        <input type="hidden" name="input_datetime" value="">
+        <input type="hidden" name="src_utm_source" value=""><input type="hidden" name="src_utm_medium" value=""><input type="hidden" name="src_utm_campaign" value="">
+        <input type="hidden" name="src_utm_term" value=""><input type="hidden" name="src_utm_content" value=""><input type="hidden" name="src_referrer" value=""><input type="hidden" name="src_landing" value="">
+        <div class="vf-field"><label>物件名</label><input type="text" value="鎌倉・長谷 HASE" readonly tabindex="-1"></div>
+        <p class="vf-sec">ご希望の内覧日時</p>
+        <div class="vf-row">
+          <div class="vf-field"><label for="vfDate1">第一希望日<span class="vf-req">必須</span></label><input type="date" id="vfDate1" name="date1" data-req="選択してください"></div>
+          <div class="vf-field"><label for="vfTime1">第一希望時間<span class="vf-req">必須</span></label><select id="vfTime1" name="time1" data-req="選択してください"><option value="">時間を選択</option><option value="10:00">10:00</option><option value="11:00">11:00</option><option value="12:00">12:00</option><option value="13:00">13:00</option><option value="14:00">14:00</option><option value="15:00">15:00</option><option value="16:00">16:00</option><option value="17:00">17:00</option></select></div>
+        </div>
+        <div class="vf-row">
+          <div class="vf-field"><label for="vfDate2">第二希望日<span class="vf-opt">任意</span></label><input type="date" id="vfDate2" name="date2"></div>
+          <div class="vf-field"><label for="vfTime2">第二希望時間<span class="vf-opt">任意</span></label><select id="vfTime2" name="time2"><option value="">時間を選択</option><option value="10:00">10:00</option><option value="11:00">11:00</option><option value="12:00">12:00</option><option value="13:00">13:00</option><option value="14:00">14:00</option><option value="15:00">15:00</option><option value="16:00">16:00</option><option value="17:00">17:00</option></select></div>
+        </div>
+        <div class="vf-note">※翌日以降の日付をご指定ください<br>※当日のご予約は、お電話にてお申込み下さい　<a href="tel:0120054410">0120-054-410</a></div>
+        <p class="vf-sec">お客様情報</p>
+        <div class="vf-row">
+          <div class="vf-field"><label for="vfLast">姓<span class="vf-req">必須</span></label><input type="text" id="vfLast" name="lastname" autocomplete="family-name" placeholder="例：長谷" data-req="入力してください"></div>
+          <div class="vf-field"><label for="vfFirst">名<span class="vf-req">必須</span></label><input type="text" id="vfFirst" name="firstname" autocomplete="given-name" placeholder="例：太郎" data-req="入力してください"></div>
+        </div>
+        <div class="vf-field"><label for="vfTel">電話番号<span class="vf-req">必須</span></label><input type="tel" id="vfTel" name="tel" autocomplete="tel" inputmode="tel" placeholder="例：090-1234-5678" data-req="入力してください"></div>
+        <div class="vf-row">
+          <div class="vf-field"><label for="vfEmail">メールアドレス<span class="vf-req">必須</span></label><input type="email" id="vfEmail" name="email" autocomplete="email" placeholder="例：example@email.com" data-req="入力してください"></div>
+          <div class="vf-field"><label for="vfEmail2">メールアドレス（確認用）<span class="vf-req">必須</span></label><input type="email" id="vfEmail2" name="email_confirm" autocomplete="off" placeholder="確認のため再入力" data-req="入力してください"></div>
+        </div>
+        <div class="vf-field"><label for="vfMsg">ご質問・ご要望<span class="vf-opt">任意</span></label><textarea id="vfMsg" name="message" placeholder="お車でお越しの方はお知らせください"></textarea></div>
+        <div class="vf-note">※お申し込み時点では日時は確定していません。担当者より日時と集合場所をご案内します。</div>
+        <div class="vf-field vf-agree"><label><input type="checkbox" name="agree" id="vfAgree"><span><a href="https://www.prcs-one.com/privacy/" target="_blank" rel="noopener">個人情報の取り扱い</a>に同意します</span><span class="vf-req">必須</span></label></div>
+        <p class="vf-error" id="vfError" role="alert" hidden></p>
+        <button type="submit" class="vf-submit" id="vfSubmit"><span id="vfSubmitLabel">内覧予約を申し込む</span><span>→</span></button>
+      </form>
+    </div>
+    <div class="vf-done" id="vfDone" hidden>
+      <p class="vf-brand">WITH SINCERE APPRECIATION</p>
+      <h2>内覧のお申し込みを<br>受け付けました</h2>
+      <p><span class="nw">このたびは、</span><span class="nw">HASEの内覧をお申し込みいただき、</span><br><span class="nw">誠にありがとうございます。</span></p>
+      <p><span class="nw">担当者より日時と</span><span class="nw">集合場所をご案内します。</span><br><span class="nw">担当者からのご連絡をもって、</span><span class="nw">内覧日時が確定します。</span></p>
+      <p><span class="nw">万が一、3営業日を過ぎても</span><span class="nw">担当者からの連絡がない場合は、</span><br><span class="nw">お手数ではございますが、</span><span class="nw">下記までお問い合わせください。</span><br><a href="tel:0120054410">0120-054-410</a><br><span class="nw">受付時間 10:00〜20:00</span><span class="nw">（定休日なし）</span></p>
+      <button type="button" class="vf-submit" id="vfDoneClose">カタログに戻る</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -277,9 +395,88 @@
   });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && lb.classList.contains('open')) close(); });
 
+
+  // ---------- 内覧予約フォーム（このページ内で開いて送信まで完結） ----------
+  var vf = document.getElementById('vf'), vfForm = document.getElementById('vfForm');
+  var vfFormView = document.getElementById('vfFormView'), vfDone = document.getElementById('vfDone');
+  var vfErr = document.getElementById('vfError'), vfSubmit = document.getElementById('vfSubmit'), vfLabel = document.getElementById('vfSubmitLabel');
+  function ymd(d){ return d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2) + '-' + ('0'+d.getDate()).slice(-2); }
+  var dMin = new Date(); dMin.setDate(dMin.getDate()+1);
+  var dMax = new Date(); dMax.setMonth(dMax.getMonth()+12);
+  ['vfDate1','vfDate2'].forEach(function(id){ var el = document.getElementById(id); el.min = ymd(dMin); el.max = ymd(dMax); });
+  function openVf(){
+    if(typeof setMenu === 'function') setMenu(false);
+    vfFormView.hidden = false; vfDone.hidden = true;
+    vf.classList.add('open'); vf.setAttribute('aria-hidden','false'); document.body.style.overflow = 'hidden';
+    vf.scrollTop = 0;
+  }
+  function closeVf(){ vf.classList.remove('open'); vf.setAttribute('aria-hidden','true'); document.body.style.overflow = ''; }
+  document.addEventListener('click', function(e){ var a = e.target.closest('[data-open-viewing]'); if(a){ e.preventDefault(); openVf(); } });
+  document.getElementById('vfClose').addEventListener('click', closeVf);
+  document.getElementById('vfDoneClose').addEventListener('click', closeVf);
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && vf.classList.contains('open')) closeVf(); });
+
+  function clearErr(field){ field.classList.remove('invalid'); var p = field.querySelector('.vf-err'); if(p) p.remove(); }
+  function addErr(el, msg){
+    var field = el.closest('.vf-field'); if(!field || field.classList.contains('invalid')) return;
+    field.classList.add('invalid'); var p = document.createElement('p'); p.className = 'vf-err'; p.textContent = msg; field.appendChild(p);
+  }
+  vfForm.addEventListener('input', function(e){ var f = e.target.closest('.vf-field'); if(f) clearErr(f); });
+  vfForm.addEventListener('change', function(e){ var f = e.target.closest('.vf-field'); if(f) clearErr(f); });
+
+  function validate(){
+    vfForm.querySelectorAll('.vf-field.invalid').forEach(clearErr);
+    var bad = [];
+    vfForm.querySelectorAll('[data-req]').forEach(function(el){ if(!el.value.trim()){ addErr(el, el.getAttribute('data-req')); bad.push(el); } });
+    var em = vfForm.email, em2 = vfForm.email_confirm;
+    if(em.value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value.trim())){ addErr(em, 'メールアドレスの形式が正しくありません'); bad.push(em); }
+    if(em.value.trim() && em2.value.trim() && em.value.trim() !== em2.value.trim()){ addErr(em2, 'メールアドレスが一致しません'); bad.push(em2); }
+    var tel = vfForm.tel.value.replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[\s\-－ー―‐−]/g, '');
+    if(vfForm.tel.value.trim() && !/^0\d{9,10}$/.test(tel)){ addErr(vfForm.tel, '電話番号を正しく入力してください'); bad.push(vfForm.tel); }
+    [['date1','time1',true],['date2','time2',false]].forEach(function(pr){
+      var d = vfForm[pr[0]], t = vfForm[pr[1]];
+      if(d.value && (d.value < d.min || d.value > d.max)){ addErr(d, '翌日から12か月以内の日付を選択してください'); bad.push(d); }
+      if(!pr[2] && (d.value || t.value) && !(d.value && t.value)){ addErr(d.value ? t : d, '日付と時間を両方選択してください'); bad.push(d.value ? t : d); }
+    });
+    if(!vfForm.agree.checked){ addErr(vfForm.agree, '個人情報の取り扱いへの同意が必要です'); bad.push(vfForm.agree); }
+    return bad;
+  }
+  function fillSource(){
+    var q = new URLSearchParams(location.search), v = function(s){ return (s || '').slice(0, 300); };
+    var src = {utm_source:q.get('utm_source'), utm_medium:q.get('utm_medium'), utm_campaign:q.get('utm_campaign'), utm_term:q.get('utm_term'), utm_content:q.get('utm_content'),
+      referrer:document.referrer, landing:location.pathname + location.search};
+    try{ var saved = JSON.parse(sessionStorage.getItem('hase_src') || 'null'); if(saved) src = saved; }catch(_){}
+    ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','referrer','landing'].forEach(function(k){ vfForm['src_' + k].value = v(src[k]); });
+    if(!vfForm.src_landing.value) vfForm.src_landing.value = v(location.pathname);
+  }
+  function fail(msg){
+    vfErr.textContent = msg || '送信に失敗しました。お手数ですがお電話にてお問い合わせください。'; vfErr.hidden = false;
+    vfSubmit.disabled = false; vfLabel.textContent = '内覧予約を申し込む';
+  }
+  vfForm.addEventListener('submit', function(e){
+    e.preventDefault(); vfErr.hidden = true;
+    var bad = validate();
+    if(bad.length){ vfErr.textContent = '入力内容をご確認ください。'; vfErr.hidden = false; bad[0].scrollIntoView({block:'center'}); bad[0].focus({preventScroll:true}); return; }
+    var d = new Date(), p = function(n){ return ('0'+n).slice(-2); };
+    vfForm.input_datetime.value = '' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+    fillSource();
+    vfSubmit.disabled = true; vfLabel.textContent = '送信中…';
+    fetch('../send.php', {method:'POST', body:new FormData(vfForm)})
+      .then(function(r){ return r.json().catch(function(){ return {ok:false}; }); })
+      .then(function(res){
+        if(!res || !res.ok){ fail(res && res.message); return; }
+        // 計測：受付成功時のみ（個人情報は含めない）
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({event:'hase_inquiry_complete', request_type:'viewing', property_id:'hase', inquiry_from:'catalog'});
+        vfFormView.hidden = true; vfDone.hidden = false; vf.scrollTop = 0;
+        vfForm.reset(); vfSubmit.disabled = false; vfLabel.textContent = '内覧予約を申し込む';
+      })
+      .catch(function(){ fail(); });
+  });
+
   // 閲覧専用：右クリック・画像のドラッグ・保存／印刷のショートカットを止める
   // ※画面の撮影までは防げない。PDF本体はこのページに置いていない
-  document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  document.addEventListener('contextmenu', function(e){ if(!e.target.closest('.vf-panel')) e.preventDefault(); });
   document.addEventListener('dragstart', function(e){ if(e.target.tagName === 'IMG') e.preventDefault(); });
   document.addEventListener('keydown', function(e){
     var k = (e.key || '').toLowerCase();
